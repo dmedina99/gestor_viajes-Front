@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { FaPlane, FaArrowLeft } from 'react-icons/fa'
+import { FaPlane, FaArrowLeft, FaMapMarkerAlt } from 'react-icons/fa'
 import { viajeService } from '../services/viajeService'
-import type{ ViajeRequest, EstadoViaje, TipoViaje } from '../types'
+import type { ViajeRequest, EstadoViaje, TipoViaje } from '../types'
+import { geocodificar } from '../utils/geocoding'
 
 const TIPOS: { value: TipoViaje; label: string; emoji: string }[] = [
-  { value: 'vacaciones', label: 'Vacaciones',  emoji: '🏖️' },
-  { value: 'trabajo',    label: 'Trabajo',     emoji: '💼' },
-  { value: 'escapada',   label: 'Escapada',    emoji: '🚗' },
-  { value: 'aventura',   label: 'Aventura',    emoji: '🧗' },
-  { value: 'cultural',   label: 'Cultural',    emoji: '🏛️' },
-  { value: 'playa',      label: 'Playa',       emoji: '🌊' },
-  { value: 'otro',       label: 'Otro',        emoji: '✈️' },
+  { value: 'vacaciones', label: 'Vacaciones', emoji: '🏖️' },
+  { value: 'trabajo',    label: 'Trabajo',    emoji: '💼' },
+  { value: 'escapada',   label: 'Escapada',   emoji: '🚗' },
+  { value: 'aventura',   label: 'Aventura',   emoji: '🧗' },
+  { value: 'cultural',   label: 'Cultural',   emoji: '🏛️' },
+  { value: 'playa',      label: 'Playa',      emoji: '🌊' },
+  { value: 'otro',       label: 'Otro',       emoji: '✈️' },
 ]
 
 const ESTADOS: { value: EstadoViaje; label: string }[] = [
@@ -27,23 +28,26 @@ const MONEDAS = ['EUR', 'USD', 'GBP', 'JPY', 'MXN', 'ARS', 'CLP', 'COP']
 export default function NuevoViaje() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
+  const [geocodificando, setGeocodificando] = useState(false)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [form, setForm] = useState<ViajeRequest>({
-    nombre: '',
-    descripcion: '',
-    destinoPrincipal: '',
+    nombre:              '',
+    descripcion:         '',
+    destinoPrincipal:    '',
     destinosSecundarios: '',
-    pais: '',
-    codigoPais: '',
-    fechaInicio: '',
-    fechaFin: '',
+    pais:                '',
+    codigoPais:          '',
+    fechaInicio:         '',
+    fechaFin:            '',
     presupuestoEstimado: undefined,
-    moneda: 'EUR',
-    estado: 'planificando',
-    tipo: 'vacaciones',
-    numViajeros: 1,
-    notas: '',
-    imagenUrl: '',
+    moneda:              'EUR',
+    estado:              'planificando',
+    tipo:                'vacaciones',
+    numViajeros:         1,
+    notas:               '',
+    imagenUrl:           '',
+    latitud:             undefined,
+    longitud:            undefined,
   })
 
   const set = (campo: keyof ViajeRequest, valor: string | number | undefined) => {
@@ -51,12 +55,29 @@ export default function NuevoViaje() {
     setErrores(prev => ({ ...prev, [campo]: '' }))
   }
 
+  const handleGeocodificar = async () => {
+    if (!form.destinoPrincipal.trim()) return
+    try {
+      setGeocodificando(true)
+      const coords = await geocodificar(
+        form.pais ? `${form.destinoPrincipal}, ${form.pais}` : form.destinoPrincipal
+      )
+      if (coords) {
+        setForm(prev => ({ ...prev, latitud: coords.latitud, longitud: coords.longitud }))
+      } else {
+        alert('No se encontraron coordenadas para este destino')
+      }
+    } finally {
+      setGeocodificando(false)
+    }
+  }
+
   const validar = (): boolean => {
     const nuevos: Record<string, string> = {}
-    if (!form.nombre.trim())            nuevos.nombre           = 'El nombre es obligatorio'
-    if (!form.destinoPrincipal.trim())  nuevos.destinoPrincipal = 'El destino es obligatorio'
-    if (!form.fechaInicio)              nuevos.fechaInicio      = 'La fecha de inicio es obligatoria'
-    if (!form.fechaFin)                 nuevos.fechaFin         = 'La fecha de fin es obligatoria'
+    if (!form.nombre.trim())           nuevos.nombre           = 'El nombre es obligatorio'
+    if (!form.destinoPrincipal.trim()) nuevos.destinoPrincipal = 'El destino es obligatorio'
+    if (!form.fechaInicio)             nuevos.fechaInicio      = 'La fecha de inicio es obligatoria'
+    if (!form.fechaFin)                nuevos.fechaFin         = 'La fecha de fin es obligatoria'
     if (form.fechaInicio && form.fechaFin && form.fechaFin < form.fechaInicio)
       nuevos.fechaFin = 'La fecha de fin no puede ser anterior a la de inicio'
     setErrores(nuevos)
@@ -93,19 +114,14 @@ export default function NuevoViaje() {
         </div>
       </div>
 
-      {errores.general && (
-        <div className="alert alert-danger">{errores.general}</div>
-      )}
+      {errores.general && <div className="alert alert-danger">{errores.general}</div>}
 
       <form onSubmit={handleSubmit}>
 
-        {/* SECCIÓN: Información básica */}
+        {/* Información básica */}
         <div className="card border-0 shadow-sm mb-4">
-          <div className="card-header bg-white fw-semibold border-bottom">
-            📋 Información básica
-          </div>
+          <div className="card-header bg-white fw-semibold border-bottom">📋 Información básica</div>
           <div className="card-body">
-
             <div className="mb-3">
               <label className="form-label fw-semibold">Nombre del viaje <span className="text-danger">*</span></label>
               <input
@@ -158,17 +174,13 @@ export default function NuevoViaje() {
                 </select>
               </div>
             </div>
-
           </div>
         </div>
 
-        {/* SECCIÓN: Destino */}
+        {/* Destino */}
         <div className="card border-0 shadow-sm mb-4">
-          <div className="card-header bg-white fw-semibold border-bottom">
-            📍 Destino
-          </div>
+          <div className="card-header bg-white fw-semibold border-bottom">📍 Destino</div>
           <div className="card-body">
-
             <div className="row g-3 mb-3">
               <div className="col-md-8">
                 <label className="form-label fw-semibold">Destino principal <span className="text-danger">*</span></label>
@@ -193,7 +205,7 @@ export default function NuevoViaje() {
               </div>
             </div>
 
-            <div className="row g-3">
+            <div className="row g-3 mb-3">
               <div className="col-md-4">
                 <label className="form-label fw-semibold">
                   Código país
@@ -220,14 +232,56 @@ export default function NuevoViaje() {
               </div>
             </div>
 
+            {/* Coordenadas */}
+            <div className="row g-3">
+              <div className="col-12">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2"
+                  onClick={handleGeocodificar}
+                  disabled={geocodificando || !form.destinoPrincipal.trim()}
+                >
+                  {geocodificando
+                    ? <><span className="spinner-border spinner-border-sm" /> Buscando coordenadas...</>
+                    : <><FaMapMarkerAlt /> Obtener coordenadas automáticamente</>
+                  }
+                </button>
+              </div>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">
+                  Latitud
+                  <span className="text-muted fw-normal ms-1 small">(ej: 41.9028)</span>
+                </label>
+                <input
+                  type="number"
+                  className="form-control"
+                  placeholder="41.9028"
+                  step="any"
+                  value={form.latitud ?? ''}
+                  onChange={e => set('latitud', e.target.value ? parseFloat(e.target.value) : undefined)}
+                />
+              </div>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">
+                  Longitud
+                  <span className="text-muted fw-normal ms-1 small">(ej: 12.4964)</span>
+                </label>
+                <input
+                  type="number"
+                  className="form-control"
+                  placeholder="12.4964"
+                  step="any"
+                  value={form.longitud ?? ''}
+                  onChange={e => set('longitud', e.target.value ? parseFloat(e.target.value) : undefined)}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* SECCIÓN: Fechas */}
+        {/* Fechas */}
         <div className="card border-0 shadow-sm mb-4">
-          <div className="card-header bg-white fw-semibold border-bottom">
-            📅 Fechas
-          </div>
+          <div className="card-header bg-white fw-semibold border-bottom">📅 Fechas</div>
           <div className="card-body">
             <div className="row g-3">
               <div className="col-md-6">
@@ -251,7 +305,6 @@ export default function NuevoViaje() {
                 {errores.fechaFin && <div className="invalid-feedback">{errores.fechaFin}</div>}
               </div>
             </div>
-
             {form.fechaInicio && form.fechaFin && form.fechaFin >= form.fechaInicio && (
               <div className="alert alert-info mt-3 mb-0 py-2 small">
                 🗓️ <strong>
@@ -262,11 +315,9 @@ export default function NuevoViaje() {
           </div>
         </div>
 
-        {/* SECCIÓN: Presupuesto */}
+        {/* Presupuesto */}
         <div className="card border-0 shadow-sm mb-4">
-          <div className="card-header bg-white fw-semibold border-bottom">
-            💶 Presupuesto y viajeros
-          </div>
+          <div className="card-header bg-white fw-semibold border-bottom">💶 Presupuesto y viajeros</div>
           <div className="card-body">
             <div className="row g-3">
               <div className="col-md-5">
@@ -306,11 +357,9 @@ export default function NuevoViaje() {
           </div>
         </div>
 
-        {/* SECCIÓN: Notas */}
+        {/* Notas */}
         <div className="card border-0 shadow-sm mb-4">
-          <div className="card-header bg-white fw-semibold border-bottom">
-            📝 Notas adicionales
-          </div>
+          <div className="card-header bg-white fw-semibold border-bottom">📝 Notas adicionales</div>
           <div className="card-body">
             <textarea
               className="form-control"

@@ -24,6 +24,8 @@ export interface ViajeResumen {
   numViajeros: number
   totalDias: number
   imagenUrl?: string
+    latitud?: number
+  longitud?: number
 }
 
 export interface ViajeDetalle extends ViajeResumen {

@@ -1,17 +1,18 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { FaPlane, FaArrowLeft } from 'react-icons/fa'
+import { FaPlane, FaArrowLeft, FaMapMarkerAlt } from 'react-icons/fa'
 import { viajeService } from '../services/viajeService'
-import type{ ViajeRequest, ViajeDetalle, EstadoViaje, TipoViaje } from '../types'
+import type { ViajeRequest, ViajeDetalle, EstadoViaje, TipoViaje } from '../types'
+import { geocodificar } from '../utils/geocoding'
 
 const TIPOS: { value: TipoViaje; label: string; emoji: string }[] = [
-  { value: 'vacaciones', label: 'Vacaciones',  emoji: '🏖️' },
-  { value: 'trabajo',    label: 'Trabajo',     emoji: '💼' },
-  { value: 'escapada',   label: 'Escapada',    emoji: '🚗' },
-  { value: 'aventura',   label: 'Aventura',    emoji: '🧗' },
-  { value: 'cultural',   label: 'Cultural',    emoji: '🏛️' },
-  { value: 'playa',      label: 'Playa',       emoji: '🌊' },
-  { value: 'otro',       label: 'Otro',        emoji: '✈️' },
+  { value: 'vacaciones', label: 'Vacaciones', emoji: '🏖️' },
+  { value: 'trabajo',    label: 'Trabajo',    emoji: '💼' },
+  { value: 'escapada',   label: 'Escapada',   emoji: '🚗' },
+  { value: 'aventura',   label: 'Aventura',   emoji: '🧗' },
+  { value: 'cultural',   label: 'Cultural',   emoji: '🏛️' },
+  { value: 'playa',      label: 'Playa',      emoji: '🌊' },
+  { value: 'otro',       label: 'Otro',       emoji: '✈️' },
 ]
 
 const ESTADOS: { value: EstadoViaje; label: string }[] = [
@@ -29,23 +30,26 @@ export default function EditarViaje() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [guardando, setGuardando] = useState(false)
+  const [geocodificando, setGeocodificando] = useState(false)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [form, setForm] = useState<ViajeRequest>({
-    nombre: '',
-    descripcion: '',
-    destinoPrincipal: '',
+    nombre:              '',
+    descripcion:         '',
+    destinoPrincipal:    '',
     destinosSecundarios: '',
-    pais: '',
-    codigoPais: '',
-    fechaInicio: '',
-    fechaFin: '',
+    pais:                '',
+    codigoPais:          '',
+    fechaInicio:         '',
+    fechaFin:            '',
     presupuestoEstimado: undefined,
-    moneda: 'EUR',
-    estado: 'planificando',
-    tipo: 'vacaciones',
-    numViajeros: 1,
-    notas: '',
-    imagenUrl: '',
+    moneda:              'EUR',
+    estado:              'planificando',
+    tipo:                'vacaciones',
+    numViajeros:         1,
+    notas:               '',
+    imagenUrl:           '',
+    latitud:             undefined,
+    longitud:            undefined,
   })
 
   const cargarViaje = useCallback(async () => {
@@ -67,6 +71,8 @@ export default function EditarViaje() {
         numViajeros:         viaje.numViajeros,
         notas:               viaje.notas ?? '',
         imagenUrl:           viaje.imagenUrl ?? '',
+        latitud:             viaje.latitud,
+        longitud:            viaje.longitud,
       })
     } catch {
       navigate('/viajes')
@@ -82,6 +88,23 @@ export default function EditarViaje() {
   const set = (campo: keyof ViajeRequest, valor: string | number | undefined) => {
     setForm(prev => ({ ...prev, [campo]: valor }))
     setErrores(prev => ({ ...prev, [campo]: '' }))
+  }
+
+  const handleGeocodificar = async () => {
+    if (!form.destinoPrincipal.trim()) return
+    try {
+      setGeocodificando(true)
+      const coords = await geocodificar(
+        form.pais ? `${form.destinoPrincipal}, ${form.pais}` : form.destinoPrincipal
+      )
+      if (coords) {
+        setForm(prev => ({ ...prev, latitud: coords.latitud, longitud: coords.longitud }))
+      } else {
+        alert('No se encontraron coordenadas para este destino')
+      }
+    } finally {
+      setGeocodificando(false)
+    }
   }
 
   const validar = (): boolean => {
@@ -135,9 +158,7 @@ export default function EditarViaje() {
         </div>
       </div>
 
-      {errores.general && (
-        <div className="alert alert-danger">{errores.general}</div>
-      )}
+      {errores.general && <div className="alert alert-danger">{errores.general}</div>}
 
       <form onSubmit={handleSubmit}>
 
@@ -223,7 +244,8 @@ export default function EditarViaje() {
                 />
               </div>
             </div>
-            <div className="row g-3">
+
+            <div className="row g-3 mb-3">
               <div className="col-md-4">
                 <label className="form-label fw-semibold">
                   Código país
@@ -244,6 +266,51 @@ export default function EditarViaje() {
                   className="form-control"
                   value={form.destinosSecundarios}
                   onChange={e => set('destinosSecundarios', e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Coordenadas */}
+            <div className="row g-3">
+              <div className="col-12">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2"
+                  onClick={handleGeocodificar}
+                  disabled={geocodificando || !form.destinoPrincipal.trim()}
+                >
+                  {geocodificando
+                    ? <><span className="spinner-border spinner-border-sm" /> Buscando coordenadas...</>
+                    : <><FaMapMarkerAlt /> Obtener coordenadas automáticamente</>
+                  }
+                </button>
+              </div>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">
+                  Latitud
+                  <span className="text-muted fw-normal ms-1 small">(ej: 41.9028)</span>
+                </label>
+                <input
+                  type="number"
+                  className="form-control"
+                  placeholder="41.9028"
+                  step="any"
+                  value={form.latitud ?? ''}
+                  onChange={e => set('latitud', e.target.value ? parseFloat(e.target.value) : undefined)}
+                />
+              </div>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">
+                  Longitud
+                  <span className="text-muted fw-normal ms-1 small">(ej: 12.4964)</span>
+                </label>
+                <input
+                  type="number"
+                  className="form-control"
+                  placeholder="12.4964"
+                  step="any"
+                  value={form.longitud ?? ''}
+                  onChange={e => set('longitud', e.target.value ? parseFloat(e.target.value) : undefined)}
                 />
               </div>
             </div>
@@ -280,8 +347,7 @@ export default function EditarViaje() {
               <div className="alert alert-info mt-3 mb-0 py-2 small">
                 🗓️ <strong>
                   {Math.round((new Date(form.fechaFin).getTime() - new Date(form.fechaInicio).getTime()) / 86400000) + 1} días
-                </strong> de viaje
-                {' '}· Si cambias las fechas se regenerarán los días del itinerario
+                </strong> de viaje · Si cambias las fechas se regenerarán los días del itinerario
               </div>
             )}
           </div>

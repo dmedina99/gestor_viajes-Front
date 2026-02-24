@@ -8,6 +8,7 @@ import Calendario from "./pages/Calendario";
 import Dashboard from "./pages/Dashboard";
 import Historico from "./pages/Historico";
 import Estadisticas from "./pages/Estadisticas";
+import PlantillasChecklist from './pages/PlantillasChecklist'
 function App() {
   return (
     <div
@@ -25,6 +26,7 @@ function App() {
           <Route path="/calendario" element={<Calendario />} />
           <Route path="/historico" element={<Historico />} />
           <Route path="/estadisticas" element={<Estadisticas />} />
+          <Route path="/plantillas-checklist" element={<PlantillasChecklist />} />
         </Routes>
       </main>
       <footer className="text-center text-muted py-3 small border-top">

@@ -1,16 +1,29 @@
-import { NavLink } from 'react-router-dom'
-import { FaPlane, FaCalendarAlt, FaPlus, FaTachometerAlt, FaHistory, FaChartBar } from 'react-icons/fa'
+import { NavLink } from "react-router-dom";
+import {
+  FaPlane,
+  FaCalendarAlt,
+  FaPlus,
+  FaTachometerAlt,
+  FaHistory,
+  FaChartBar,
+  FaListUl,
+} from "react-icons/fa";
 
 export default function Navbar() {
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `nav-link d-flex align-items-center gap-2 ${isActive ? 'active fw-semibold' : ''}`
+    `nav-link d-flex align-items-center gap-2 ${isActive ? "active fw-semibold" : ""}`;
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark" style={{ backgroundColor: '#1a1a2e' }}>
+    <nav
+      className="navbar navbar-expand-lg navbar-dark"
+      style={{ backgroundColor: "#1a1a2e" }}
+    >
       <div className="container-fluid px-4">
-
         {/* Logo */}
-        <NavLink className="navbar-brand d-flex align-items-center gap-2 fw-bold fs-5" to="/dashboard">
+        <NavLink
+          className="navbar-brand d-flex align-items-center gap-2 fw-bold fs-5"
+          to="/dashboard"
+        >
           <FaPlane size={20} />
           <span>Gestor de Viajes</span>
         </NavLink>
@@ -26,7 +39,6 @@ export default function Navbar() {
 
         <div className="collapse navbar-collapse" id="navMenu">
           <ul className="navbar-nav me-auto gap-1 ms-3">
-
             <li className="nav-item">
               <NavLink className={linkClass} to="/dashboard">
                 <FaTachometerAlt size={14} /> Dashboard
@@ -56,7 +68,11 @@ export default function Navbar() {
                 <FaChartBar size={14} /> Estadísticas
               </NavLink>
             </li>
-
+            <li className="nav-item">
+              <NavLink className={linkClass} to="/plantillas-checklist">
+                <FaListUl size={14} /> Plantillas
+              </NavLink>
+            </li>
           </ul>
 
           <NavLink
@@ -66,8 +82,7 @@ export default function Navbar() {
             <FaPlus size={12} /> Nuevo Viaje
           </NavLink>
         </div>
-
       </div>
     </nav>
-  )
+  );
 }

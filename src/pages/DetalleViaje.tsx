@@ -11,11 +11,12 @@ import {
 } from "react-icons/fa";
 import { viajeService } from "../services/viajeService";
 import type { ViajeDetalle, EstadoViaje } from "../types";
-
 import VistaItinerario from "../components/itinerario/VistaItinerario";
 import VistaGastos from "../components/gastos/VistaGastos";
 import VistaDocumentos from "../components/documentos/VistaDocumentos";
 import VistaChecklist from "../components/checklist/VistaChecklist";
+import FormularioValoracion from "../components/valoracion/FormularioValoracion";
+import BotonMaleta from "../components/vestuario/BotonMaleta";
 
 type Pestana = "itinerario" | "gastos" | "documentos" | "checklist" | "info";
 
@@ -42,6 +43,7 @@ export default function DetalleViaje() {
   const [loading, setLoading] = useState(true);
   const [pestana, setPestana] = useState<Pestana>("itinerario");
   const [confirmDelete, setConfirmDelete] = useState(false);
+
   const cargarViaje = useCallback(async () => {
     try {
       setLoading(true);
@@ -57,21 +59,6 @@ export default function DetalleViaje() {
   useEffect(() => {
     cargarViaje();
   }, [cargarViaje]);
-  useEffect(() => {
-    const cargarViaje = async () => {
-      try {
-        setLoading(true);
-        const data = await viajeService.obtener(Number(id));
-        setViaje(data);
-      } catch {
-        navigate("/viajes");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    cargarViaje();
-  }, [id, navigate]);
 
   const handleEliminar = async () => {
     if (!confirmDelete) {
@@ -81,6 +68,7 @@ export default function DetalleViaje() {
     await viajeService.eliminar(Number(id));
     navigate("/viajes");
   };
+
   const formatFecha = (fecha: string) =>
     new Date(fecha).toLocaleDateString("es-ES", {
       day: "2-digit",
@@ -171,6 +159,7 @@ export default function DetalleViaje() {
         </div>
 
         <div className="d-flex gap-2">
+          <BotonMaleta viajeId={Number(id)} nombreViaje={viaje.nombre} />
           <button
             className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1"
             onClick={() => navigate(`/viajes/${id}/editar`)}
@@ -270,7 +259,7 @@ export default function DetalleViaje() {
         ))}
       </ul>
 
-      {/* Contenido de cada pestaña */}
+      {/* Contenido pestañas */}
       <div>
         {pestana === "itinerario" && <VistaItinerario viajeId={Number(id)} />}
         {pestana === "gastos" && (
@@ -285,118 +274,124 @@ export default function DetalleViaje() {
         )}
         {pestana === "checklist" && <VistaChecklist viajeId={Number(id)} />}
         {pestana === "info" && (
-          <div className="row g-3">
-            <div className="col-md-6">
-              <div className="card border-0 shadow-sm">
-                <div className="card-header bg-white fw-semibold border-bottom">
-                  Información general
-                </div>
-                <div className="card-body">
-                  <table className="table table-sm table-borderless mb-0">
-                    <tbody>
-                      <tr>
-                        <td className="text-muted">Nombre</td>
-                        <td className="fw-semibold">{viaje.nombre}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Destino</td>
-                        <td>{viaje.destinoPrincipal}</td>
-                      </tr>
-                      {viaje.destinosSecundarios && (
-                        <tr>
-                          <td className="text-muted">Otros destinos</td>
-                          <td>{viaje.destinosSecundarios}</td>
-                        </tr>
-                      )}
-                      <tr>
-                        <td className="text-muted">País</td>
-                        <td>{viaje.pais || "—"}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Tipo</td>
-                        <td>{viaje.tipo}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Estado</td>
-                        <td>
-                          <span
-                            className="badge"
-                            style={{
-                              backgroundColor: ESTADO_COLORS[viaje.estado],
-                            }}
-                          >
-                            {ESTADO_LABELS[viaje.estado]}
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Viajeros</td>
-                        <td>{viaje.numViajeros}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Moneda</td>
-                        <td>{viaje.moneda}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-            <div className="col-md-6">
-              <div className="card border-0 shadow-sm">
-                <div className="card-header bg-white fw-semibold border-bottom">
-                  Fechas y presupuesto
-                </div>
-                <div className="card-body">
-                  <table className="table table-sm table-borderless mb-0">
-                    <tbody>
-                      <tr>
-                        <td className="text-muted">Inicio</td>
-                        <td>{formatFecha(viaje.fechaInicio)}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Fin</td>
-                        <td>{formatFecha(viaje.fechaFin)}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Duración</td>
-                        <td>{totalDias} días</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Presupuesto</td>
-                        <td>
-                          {viaje.presupuestoEstimado
-                            ? `${viaje.presupuestoEstimado} ${viaje.moneda}`
-                            : "—"}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Gasto real</td>
-                        <td>
-                          {viaje.gastoTotal} {viaje.moneda}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted">Creado</td>
-                        <td>{formatFecha(viaje.fechaCreacion)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              {viaje.notas && (
-                <div className="card border-0 shadow-sm mt-3">
+          <div>
+            <div className="row g-3">
+              <div className="col-md-6">
+                <div className="card border-0 shadow-sm">
                   <div className="card-header bg-white fw-semibold border-bottom">
-                    Notas
+                    Información general
                   </div>
                   <div className="card-body">
-                    <p className="mb-0" style={{ whiteSpace: "pre-wrap" }}>
-                      {viaje.notas}
-                    </p>
+                    <table className="table table-sm table-borderless mb-0">
+                      <tbody>
+                        <tr>
+                          <td className="text-muted">Nombre</td>
+                          <td className="fw-semibold">{viaje.nombre}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Destino</td>
+                          <td>{viaje.destinoPrincipal}</td>
+                        </tr>
+                        {viaje.destinosSecundarios && (
+                          <tr>
+                            <td className="text-muted">Otros destinos</td>
+                            <td>{viaje.destinosSecundarios}</td>
+                          </tr>
+                        )}
+                        <tr>
+                          <td className="text-muted">País</td>
+                          <td>{viaje.pais || "—"}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Tipo</td>
+                          <td>{viaje.tipo}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Estado</td>
+                          <td>
+                            <span
+                              className="badge"
+                              style={{
+                                backgroundColor: ESTADO_COLORS[viaje.estado],
+                              }}
+                            >
+                              {ESTADO_LABELS[viaje.estado]}
+                            </span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Viajeros</td>
+                          <td>{viaje.numViajeros}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Moneda</td>
+                          <td>{viaje.moneda}</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-              )}
+              </div>
+              <div className="col-md-6">
+                <div className="card border-0 shadow-sm">
+                  <div className="card-header bg-white fw-semibold border-bottom">
+                    Fechas y presupuesto
+                  </div>
+                  <div className="card-body">
+                    <table className="table table-sm table-borderless mb-0">
+                      <tbody>
+                        <tr>
+                          <td className="text-muted">Inicio</td>
+                          <td>{formatFecha(viaje.fechaInicio)}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Fin</td>
+                          <td>{formatFecha(viaje.fechaFin)}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Duración</td>
+                          <td>{totalDias} días</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Presupuesto</td>
+                          <td>
+                            {viaje.presupuestoEstimado
+                              ? `${viaje.presupuestoEstimado} ${viaje.moneda}`
+                              : "—"}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Gasto real</td>
+                          <td>
+                            {viaje.gastoTotal} {viaje.moneda}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted">Creado</td>
+                          <td>{formatFecha(viaje.fechaCreacion)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                {viaje.notas && (
+                  <div className="card border-0 shadow-sm mt-3">
+                    <div className="card-header bg-white fw-semibold border-bottom">
+                      Notas
+                    </div>
+                    <div className="card-body">
+                      <p className="mb-0" style={{ whiteSpace: "pre-wrap" }}>
+                        {viaje.notas}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
+
+            {viaje.estado === "completado" && (
+              <FormularioValoracion viajeId={Number(id)} />
+            )}
           </div>
         )}
       </div>
